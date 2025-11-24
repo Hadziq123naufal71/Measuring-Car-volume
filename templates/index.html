@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pengukuran Kendaraan - Dishub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 250px;
+            --primary-color: #007bff;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0;
+        }
+        
+        .sidebar-menu li {
+            margin: 5px 0;
+        }
+        
+        .sidebar-menu a {
+            color: white;
+            text-decoration: none;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+        }
+        
+        .sidebar-menu a:hover,
+        .sidebar-menu a.active {
+            background: rgba(255,255,255,0.1);
+            border-left-color: var(--primary-color);
+        }
+        
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 20px;
+        }
+        
+        .content-section {
+            display: none;
+        }
+        
+        .content-section.active {
+            display: block;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            background: var(--primary-color);
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+            padding: 15px 20px;
+            font-weight: 600;
+        }
+        
+        .vehicle-item {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .vehicle-item:hover {
+            background: #f8f9fa;
+            border-color: var(--primary-color);
+        }
+        
+        .vehicle-item.selected {
+            background: #e3f2fd;
+            border-color: var(--primary-color);
+        }
+        
+        .camera-feed {
+            width: 100%;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+        }
+        
+        .camera-container {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .camera-label {
+            background: var(--primary-color);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+        
+        .measurement-result {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        
+        .measurement-valid {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .measurement-invalid {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-car"></i> Sistem Pengukuran</h3>
+                <small>Dishub Kabupaten Madiun</small>
+            </div>
+            <ul class="sidebar-menu">
+                <li>
+                    <a href="#" class="active" onclick="showSection('data-kendaraan')">
+                        <i class="fas fa-database"></i>
+                        <span>Data Kendaraan</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="showSection('pengukuran')">
+                        <i class="fas fa-ruler-combined"></i>
+                        <span>Pengukuran</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="showSection('sinkronisasi')">
+                        <i class="fas fa-sync"></i>
+                        <span>Sinkronisasi</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Data Kendaraan Section -->
+            <div id="data-kendaraan" class="content-section active">
+                <h2 class="mb-4"><i class="fas fa-database me-2"></i>Data Kendaraan</h2>
+                
+                <div class="row">
+                    <div class="col-md-5">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="fas fa-plus me-2"></i>Tambah Kendaraan Baru</h5>
+                            </div>
+                            <div class="card-body">
+                                <form id="addVehicleForm">
+                                    <div class="mb-3">
+                                        <label class="form-label">Merk Kendaraan</label>
+                                        <input type="text" class="form-control" id="vehicleMerk" placeholder="Contoh: Toyota" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Tipe/Model</label>
+                                        <input type="text" class="form-control" id="vehicleTipe" placeholder="Contoh: Avanza" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Jenis Kendaraan</label>
+                                        <select class="form-select" id="vehicleJenis">
+                                            <option value="Mobil Penumpang">Mobil Penumpang</option>
+                                            <option value="Truk">Truk</option>
+                                            <option value="Bus">Bus</option>
+                                            <option value="Kendaraan Khusus">Kendaraan Khusus</option>
+                                        </select>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">Panjang (m)</label>
+                                                <input type="number" step="0.001" class="form-control" id="vehiclePanjang" placeholder="4.195" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">Lebar (m)</label>
+                                                <input type="number" step="0.001" class="form-control" id="vehicleLebar" placeholder="1.660" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">Tinggi (m)</label>
+                                                <input type="number" step="0.001" class="form-control" id="vehicleTinggi" placeholder="1.695" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">Wheelbase (m)</label>
+                                                <input type="number" step="0.001" class="form-control" id="vehicleWheelbase" placeholder="2.655" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-success w-100">
+                                        <i class="fas fa-save me-2"></i>Simpan Kendaraan
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-7">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0"><i class="fas fa-list me-2"></i>Daftar Kendaraan</h5>
+                                <span class="badge bg-primary" id="vehicleCount">0 kendaraan</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <input type="text" class="form-control" placeholder="Cari merk atau tipe..." id="searchVehicle">
+                                </div>
+                                <div id="vehicleList" style="max-height: 500px; overflow-y: auto;">
+                                    <p class="text-muted text-center">Memuat data kendaraan...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pengukuran Section -->
+            <div id="pengukuran" class="content-section">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="fas fa-ruler-combined me-2"></i>Pengukuran Kendaraan</h2>
+                    <div id="currentVehicleBadge" class="badge bg-primary fs-6" style="display: none;">
+                        <i class="fas fa-car me-1"></i>
+                        <span id="currentVehicleName">-</span>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="fas fa-car me-2"></i>Pilih Kendaraan</h5>
+                            </div>
+                            <div class="card-body">
+                                <select class="form-select mb-3" id="vehicleSelect">
+                                    <option value="">-- Pilih Kendaraan --</option>
+                                </select>
+                                
+                                <div id="selectedVehicleInfo">
+                                    <p class="text-muted text-center">Pilih kendaraan dari dropdown</p>
+                                </div>
+                                
+                                <div class="d-grid gap-2 mt-3">
+                                    <button id="startMeasurement" class="btn btn-success" disabled>
+                                        <i class="fas fa-play me-2"></i>Mulai Pengukuran
+                                    </button>
+                                    <button id="stopMeasurement" class="btn btn-danger" disabled>
+                                        <i class="fas fa-stop me-2"></i>Stop Pengukuran
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card mt-3">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Hasil Pengukuran</h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="measurementResults">
+                                    <p class="text-muted text-center">Belum ada hasil pengukuran</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="fas fa-camera me-2"></i>3 Kamera Pengukuran</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="camera-container">
+                                            <div class="camera-label">Kamera Depan</div>
+                                            <img class="camera-feed" src="{{ url_for('video_feed', camera_id=0) }}" alt="Kamera Depan">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="camera-container">
+                                            <div class="camera-label">Kamera Samping</div>
+                                            <img class="camera-feed" src="{{ url_for('video_feed', camera_id=1) }}" alt="Kamera Samping">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="camera-container">
+                                            <div class="camera-label">Kamera Belakang</div>
+                                            <img class="camera-feed" src="{{ url_for('video_feed', camera_id=2) }}" alt="Kamera Belakang">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sinkronisasi Section -->
+            <div id="sinkronisasi" class="content-section">
+                <h2 class="mb-4"><i class="fas fa-sync me-2"></i>Sinkronisasi Database</h2>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="fas fa-database me-2"></i>Status Sistem</h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="systemStatus">
+                                    <p class="text-muted">Memuat status sistem...</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card mt-3">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="fas fa-upload me-2"></i>Upload ke Database</h5>
+                            </div>
+                            <div class="card-body">
+                                <p>Kirim data kendaraan lokal ke database SRUT:</p>
+                                <button id="syncToDatabase" class="btn btn-success w-100 mb-2">
+                                    <i class="fas fa-cloud-upload-alt me-2"></i>Sinkronisasi ke Database
+                                </button>
+                                <small class="text-muted">Data kendaraan yang belum ada di database akan ditambahkan</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="fas fa-download me-2"></i>Import dari Database</h5>
+                            </div>
+                            <div class="card-body">
+                                <p>Ambil data kendaraan dari database SRUT:</p>
+                                <button id="importFromDatabase" class="btn btn-info w-100 mb-2">
+                                    <i class="fas fa-cloud-download-alt me-2"></i>Import dari Database
+                                </button>
+                                <small class="text-muted">Data kendaraan yang belum ada di lokal akan ditambahkan</small>
+                            </div>
+                        </div>
+                        
+                        <div class="card mt-3">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Informasi</h5>
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Local Storage:</strong> data/local_vehicles.json</p>
+                                <p><strong>Database:</strong> dishub_pju</p>
+                                <p><strong>Tabel:</strong> tbl_kendaraan_srut_master</p>
+                                <hr>
+                                <small class="text-muted">
+                                    Sistem bekerja dengan local storage untuk kecepatan, dan dapat disinkronisasi dengan database ketika diperlukan.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let selectedVehicle = null;
+        let measurementInterval = null;
+        
+        // Section Management
+        function showSection(sectionId) {
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(sectionId).classList.add('active');
+            
+            document.querySelectorAll('.sidebar-menu a').forEach(link => {
+                link.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+            
+            if (sectionId === 'data-kendaraan') {
+                loadVehicles();
+            } else if (sectionId === 'pengukuran') {
+                loadVehicleDropdown();
+            } else if (sectionId === 'sinkronisasi') {
+                checkSystemStatus();
+            }
+        }
+        
+        // Load vehicles from local storage
+        function loadVehicles() {
+            fetch('/get_vehicles')
+                .then(response => response.json())
+                .then(vehicles => {
+                    updateVehicleList(vehicles);
+                    updateVehicleCount(vehicles.length);
+                })
+                .catch(error => {
+                    console.error('Error loading vehicles:', error);
+                    document.getElementById('vehicleList').innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-times-circle me-2"></i>
+                            Gagal memuat data kendaraan
+                        </div>
+                    `;
+                });
+        }
+        
+        function updateVehicleList(vehicles) {
+            const vehicleList = document.getElementById('vehicleList');
+            
+            if (vehicles.length > 0) {
+                vehicleList.innerHTML = vehicles.map(vehicle => `
+                    <div class="vehicle-item" onclick="selectVehicleForView(${vehicle.id})">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">${vehicle.merk} ${vehicle.tipe}</h6>
+                                <small class="text-muted">
+                                    Panjang: ${vehicle.panjang}m | Lebar: ${vehicle.lebar}m | Tinggi: ${vehicle.tinggi}m
+                                </small>
+                                <br>
+                                <small class="text-info">${vehicle.jenis_kendaraan}</small>
+                            </div>
+                            <span class="badge bg-secondary">ID: ${vehicle.id}</span>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                vehicleList.innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Belum ada data kendaraan. Tambah kendaraan baru menggunakan form di samping.
+                    </div>
+                `;
+            }
+        }
+        
+        function updateVehicleCount(count) {
+            document.getElementById('vehicleCount').textContent = `${count} kendaraan`;
+        }
+        
+        // Add new vehicle
+        document.getElementById('addVehicleForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = {
+                merk: document.getElementById('vehicleMerk').value,
+                tipe: document.getElementById('vehicleTipe').value,
+                jenis_kendaraan: document.getElementById('vehicleJenis').value,
+                panjang: parseFloat(document.getElementById('vehiclePanjang').value),
+                lebar: parseFloat(document.getElementById('vehicleLebar').value),
+                tinggi: parseFloat(document.getElementById('vehicleTinggi').value),
+                wheelbase: parseFloat(document.getElementById('vehicleWheelbase').value)
+            };
+            
+            fetch('/add_vehicle', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('Kendaraan berhasil ditambahkan!', 'success');
+                    document.getElementById('addVehicleForm').reset();
+                    loadVehicles();
+                } else {
+                    showAlert('Gagal menambah kendaraan: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                showAlert('Error: ' + error.message, 'error');
+            });
+        });
+        
+        // Load vehicles for dropdown
+        function loadVehicleDropdown() {
+            fetch('/get_vehicles')
+                .then(response => response.json())
+                .then(vehicles => {
+                    const select = document.getElementById('vehicleSelect');
+                    select.innerHTML = '<option value="">-- Pilih Kendaraan --</option>' +
+                        vehicles.map(vehicle => `
+                            <option value="${vehicle.id}">${vehicle.merk} ${vehicle.tipe}</option>
+                        `).join('');
+                });
+        }
+        
+        // Vehicle selection for measurement
+        document.getElementById('vehicleSelect').addEventListener('change', function() {
+            const vehicleId = this.value;
+            
+            if (vehicleId) {
+                fetch(`/get_vehicle_details/${vehicleId}`)
+                    .then(response => response.json())
+                    .then(vehicle => {
+                        if (vehicle.error) {
+                            document.getElementById('selectedVehicleInfo').innerHTML = `
+                                <p class="text-danger">${vehicle.error}</p>
+                            `;
+                            document.getElementById('startMeasurement').disabled = true;
+                            return;
+                        }
+                        
+                        selectedVehicle = vehicle;
+                        
+                        document.getElementById('selectedVehicleInfo').innerHTML = `
+                            <h6>${vehicle.merk} ${vehicle.tipe}</h6>
+                            <table class="table table-sm">
+                                <tr><td>Panjang</td><td>${vehicle.panjang} m</td></tr>
+                                <tr><td>Lebar</td><td>${vehicle.lebar} m</td></tr>
+                                <tr><td>Tinggi</td><td>${vehicle.tinggi} m</td></tr>
+                                <tr><td>Wheelbase</td><td>${vehicle.wheelbase} m</td></tr>
+                            </table>
+                        `;
+                        
+                        document.getElementById('currentVehicleName').textContent = `${vehicle.merk} ${vehicle.tipe}`;
+                        document.getElementById('currentVehicleBadge').style.display = 'inline-block';
+                        document.getElementById('startMeasurement').disabled = false;
+                    });
+            } else {
+                document.getElementById('selectedVehicleInfo').innerHTML = `
+                    <p class="text-muted text-center">Pilih kendaraan dari dropdown</p>
+                `;
+                document.getElementById('startMeasurement').disabled = true;
+            }
+        });
+        
+        // Measurement controls
+        document.getElementById('startMeasurement').addEventListener('click', function() {
+            if (!selectedVehicle) return;
+            
+            fetch('/start_measurement', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ vehicle_id: selectedVehicle.id })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('Pengukuran dimulai!', 'success');
+                    document.getElementById('startMeasurement').disabled = true;
+                    document.getElementById('stopMeasurement').disabled = false;
+                    
+                    startMeasurementPolling();
+                } else {
+                    showAlert('Gagal memulai pengukuran: ' + data.error, 'error');
+                }
+            });
+        });
+        
+        document.getElementById('stopMeasurement').addEventListener('click', function() {
+            fetch('/stop_measurement', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('Pengukuran dihentikan!', 'info');
+                    document.getElementById('startMeasurement').disabled = false;
+                    document.getElementById('stopMeasurement').disabled = true;
+                    
+                    stopMeasurementPolling();
+                }
+            });
+        });
+        
+        function startMeasurementPolling() {
+            measurementInterval = setInterval(() => {
+                fetch('/get_measurement_results')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.message) {
+                            displayMeasurementResults(data);
+                        }
+                    });
+            }, 1000);
+        }
+        
+        function stopMeasurementPolling() {
+            if (measurementInterval) {
+                clearInterval(measurementInterval);
+            }
+        }
+        
+        function displayMeasurementResults(data) {
+            const resultsDiv = document.getElementById('measurementResults');
+            
+            let html = `
+                <div class="measurement-result ${data.valid ? 'measurement-valid' : 'measurement-invalid'}">
+                    <h6>
+                        <i class="fas ${data.valid ? 'fa-check-circle' : 'fa-times-circle'} me-2"></i>
+                        ${data.message}
+                    </h6>
+                    <small class="text-muted">Data dari ${data.cameras_used || 0}/3 kamera</small>
+            `;
+
+            if (data.detected && data.reference) {
+                html += `
+                    <table class="table table-sm table-bordered mt-2">
+                        <thead>
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Terukur</th>
+                                <th>Referensi</th>
+                                <th>Selisih</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Panjang</td>
+                                <td>${data.detected.panjang.toFixed(3)} m</td>
+                                <td>${data.reference.panjang} m</td>
+                                <td>${data.differences.panjang} m</td>
+                                <td>${Math.abs(data.differences.panjang) <= (data.reference.panjang * 0.15) ? '✅' : '❌'}</td>
+                            </tr>
+                            <tr>
+                                <td>Lebar</td>
+                                <td>${data.detected.lebar.toFixed(3)} m</td>
+                                <td>${data.reference.lebar} m</td>
+                                <td>${data.differences.lebar} m</td>
+                                <td>${Math.abs(data.differences.lebar) <= (data.reference.lebar * 0.15) ? '✅' : '❌'}</td>
+                            </tr>
+                            <tr>
+                                <td>Tinggi</td>
+                                <td>${data.detected.tinggi.toFixed(3)} m</td>
+                                <td>${data.reference.tinggi} m</td>
+                                <td>${data.differences.tinggi} m</td>
+                                <td>${Math.abs(data.differences.tinggi) <= (data.reference.tinggi * 0.15) ? '✅' : '❌'}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                `;
+            }
+
+            if (data.errors && data.errors.length > 0) {
+                html += `<div class="mt-2"><strong>Kesalahan:</strong><ul>`;
+                data.errors.forEach(error => {
+                    html += `<li>${error}</li>`;
+                });
+                html += `</ul></div>`;
+            }
+
+            html += `</div>`;
+            resultsDiv.innerHTML = html;
+        }
+        
+        // Sync functions
+        function checkSystemStatus() {
+            fetch('/db_status')
+                .then(response => response.json())
+                .then(data => {
+                    const statusDiv = document.getElementById('systemStatus');
+                    
+                    let statusHTML = `
+                        <p><strong>Local Vehicles:</strong> ${data.local_vehicle_count}</p>
+                        <p><strong>Database Status:</strong> 
+                            <span class="badge ${data.status === 'connected' ? 'bg-success' : 'bg-danger'}">
+                                ${data.status === 'connected' ? 'TERHUBUNG' : 'TERPUTUS'}
+                            </span>
+                        </p>
+                    `;
+                    
+                    if (data.status === 'connected') {
+                        statusHTML += `<p><strong>Database Vehicles:</strong> ${data.database_vehicle_count}</p>`;
+                    } else {
+                        statusHTML += `
+                            <div class="alert alert-warning mt-2">
+                                <small>Database tidak terhubung. Fitur sinkronisasi tidak tersedia.</small>
+                            </div>
+                        `;
+                    }
+                    
+                    statusDiv.innerHTML = statusHTML;
+                    
+                    // Enable/disable sync buttons based on database connection
+                    document.getElementById('syncToDatabase').disabled = data.status !== 'connected';
+                    document.getElementById('importFromDatabase').disabled = data.status !== 'connected';
+                });
+        }
+        
+        document.getElementById('syncToDatabase').addEventListener('click', function() {
+            if (confirm('Kirim semua data kendaraan lokal ke database?')) {
+                fetch('/sync_to_database', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showAlert(data.message, 'success');
+                        checkSystemStatus();
+                    } else {
+                        showAlert('Gagal sinkronisasi: ' + data.error, 'error');
+                    }
+                });
+            }
+        });
+        
+        document.getElementById('importFromDatabase').addEventListener('click', function() {
+            if (confirm('Import data kendaraan dari database?')) {
+                fetch('/import_from_database', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showAlert(data.message, 'success');
+                        checkSystemStatus();
+                        loadVehicles();
+                    } else {
+                        showAlert('Gagal import: ' + data.error, 'error');
+                    }
+                });
+            }
+        });
+        
+        // Search functionality
+        document.getElementById('searchVehicle').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            document.querySelectorAll('.vehicle-item').forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = text.includes(searchTerm) ? 'block' : 'none';
+            });
+        });
+        
+        // Alert function
+        function showAlert(message, type) {
+            const alertClass = type === 'success' ? 'alert-success' : 
+                             type === 'error' ? 'alert-danger' : 'alert-info';
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert ${alertClass} alert-dismissible fade show position-fixed`;
+            alertDiv.style.top = '20px';
+            alertDiv.style.right = '20px';
+            alertDiv.style.zIndex = '9999';
+            alertDiv.style.minWidth = '300px';
+            
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 5000);
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadVehicles();
+        });
+    </script>
+</body>
+</html>

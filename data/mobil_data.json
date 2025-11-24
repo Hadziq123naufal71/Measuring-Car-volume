@@ -1,0 +1,36 @@
+{
+    "mobil_list": [
+        {
+            "id": 1,
+            "nama": "Toyota Avanza",
+            "panjang": 4.195,
+            "lebar": 1.66,
+            "tinggi": 1.695,
+            "wheelbase": 2.655
+        },
+        {
+            "id": 2,
+            "nama": "Honda Civic",
+            "panjang": 4.649,
+            "lebar": 1.799,
+            "tinggi": 1.416,
+            "wheelbase": 2.735
+        },
+        {
+            "id": 3,
+            "nama": "Toyota Fortuner",
+            "panjang": 4.795,
+            "lebar": 1.855,
+            "tinggi": 1.835,
+            "wheelbase": 2.745
+        },
+        {
+            "id": 4,
+            "nama": "TOYOTA AVANZA 2025",
+            "panjang": 4.4,
+            "lebar": 1.73,
+            "tinggi": 1.665,
+            "wheelbase": 2750.0
+        }
+    ]
+}
